@@ -1,0 +1,126 @@
+import cors from 'cors'
+import express, { type Request, type Response } from 'express'
+import { chatComplete, classifyLLMError, listModels, maskSecret, testConnection } from 'mrcap-llm'
+import { z } from 'zod'
+import { AppDataSchema, AppSettingsSchema } from '../shared/types.js'
+import {
+  DEFAULT_DATA_DIR,
+  readAppData,
+  readRawSettings,
+  writeAppData,
+  writeRawSettings,
+} from './json-store.js'
+import { loadLLMConfig, resolveLLMConfig } from './llm-config.js'
+
+export function createApp(dataDir = DEFAULT_DATA_DIR) {
+  const app = express()
+  app.use(cors())
+  app.use(express.json({ limit: '4mb' }))
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({ ok: true })
+  })
+
+  // 设置读写（密钥脱敏回传，未改动掩码时保留本地已存密钥）
+  app.get('/api/settings', async (_req: Request, res: Response) => {
+    try {
+      const raw = await readRawSettings(dataDir)
+      res.json({
+        settings: {
+          ...raw,
+          llm: { ...raw.llm, apiKey: maskSecret(raw.llm.apiKey) },
+        },
+        hasApiKey: Boolean(raw.llm.apiKey || process.env.LLM_API_KEY),
+      })
+    } catch {
+      res.status(500).json({ error: '读取配置失败' })
+    }
+  })
+
+  app.put('/api/settings', async (req: Request, res: Response) => {
+    try {
+      const incoming = AppSettingsSchema.parse(req.body)
+      const current = await readRawSettings(dataDir)
+      const apiKey = incoming.llm.apiKey.includes('••••')
+        ? current.llm.apiKey
+        : incoming.llm.apiKey.trim()
+      await writeRawSettings({ llm: { ...incoming.llm, apiKey } }, dataDir)
+      res.json({ ok: true })
+    } catch {
+      res.status(400).json({ error: '配置格式无效，请检查后重试' })
+    }
+  })
+
+  app.post('/api/settings/test-llm', async (req: Request, res: Response) => {
+    try {
+      const incoming = AppSettingsSchema.parse(req.body)
+      const current = await readRawSettings(dataDir)
+      const apiKey = incoming.llm.apiKey.includes('••••')
+        ? current.llm.apiKey
+        : incoming.llm.apiKey.trim()
+      const config = resolveLLMConfig({ llm: { ...incoming.llm, apiKey } })
+      const result = await testConnection(config)
+      res.status(result.ok ? 200 : 400).json(result)
+    } catch {
+      res.status(400).json({ ok: false, error: '测试参数无效' })
+    }
+  })
+
+  app.post('/api/settings/models', async (req: Request, res: Response) => {
+    try {
+      const incoming = AppSettingsSchema.parse(req.body)
+      const current = await readRawSettings(dataDir)
+      const apiKey = incoming.llm.apiKey.includes('••••')
+        ? current.llm.apiKey
+        : incoming.llm.apiKey.trim()
+      const config = resolveLLMConfig({ llm: { ...incoming.llm, apiKey } })
+      const result = await listModels(config)
+      res.status(result.ok ? 200 : 400).json(result)
+    } catch {
+      res.status(400).json({ ok: false, error: '拉取模型参数无效' })
+    }
+  })
+
+  // 业务数据与一键备份导出/导入
+  app.get('/api/data', async (_req: Request, res: Response) => {
+    res.json(await readAppData(dataDir))
+  })
+
+  app.put('/api/data', async (req: Request, res: Response) => {
+    try {
+      const parsed = AppDataSchema.parse(req.body)
+      res.json(await writeAppData(parsed, dataDir))
+    } catch {
+      res.status(400).json({ error: '数据格式无效' })
+    }
+  })
+
+  // 演示 AI 调用入口（统一经 loadLLMConfig + mrcap-llm）
+  app.post('/api/demo/ask', async (req: Request, res: Response) => {
+    try {
+      const { prompt } = z.object({ prompt: z.string().min(1).max(4000) }).parse(req.body)
+      const config = await loadLLMConfig(dataDir)
+      const reply = await chatComplete({
+        config,
+        messages: [
+          { role: 'system', content: '你是简洁务实的 AI 助手，请直接给出清晰回答。' },
+          { role: 'user', content: prompt },
+        ],
+        caller: 'demo-ask',
+      })
+      res.json({ reply })
+    } catch (err) {
+      const classified = classifyLLMError(err)
+      res.status(classified.status ?? 400).json({ error: classified.message })
+    }
+  })
+
+  return app
+}
+
+if (import.meta.url === `file://${process.argv[1].replaceAll('\\', '/')}`) {
+  const port = Number(process.env.PORT ?? 3080)
+  createApp().listen(port, '127.0.0.1', () => {
+    console.log(`[{{APP_NAME}}] server listening on http://127.0.0.1:${port}`)
+  })
+}
