@@ -27,11 +27,16 @@ function isTextFile(fileName) {
   return TEXT_EXTENSIONS.has(fileName.slice(idx).toLowerCase())
 }
 
-function renderPlaceholders(content, vars) {
-  return content
-    .replaceAll('{{APP_NAME}}', vars.appName)
-    .replaceAll('{{APP_TITLE}}', vars.appTitle)
-    .replaceAll('{{APP_DESCRIPTION}}', vars.appDescription)
+function renderPlaceholders(content, vars, file) {
+  // 单次回调替换，文案中的美元符和占位符保持原样。按目标语法编码。
+  const values = { APP_NAME: vars.appName, APP_TITLE: vars.appTitle, APP_DESCRIPTION: vars.appDescription }
+  return content.replace(/("?)\{\{(APP_NAME|APP_TITLE|APP_DESCRIPTION)\}\}\1/g, (_, quote, key) => {
+    const value = values[key]
+    if (file.endsWith('.json')) return JSON.stringify(value)
+    if (file.endsWith('.tsx') && quote) return '{' + JSON.stringify(value) + '}'
+    if (file.endsWith('.html')) return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    return quote + value + quote
+  })
 }
 
 function copyTemplateDir(srcDir, destDir, vars, writtenFiles) {
@@ -45,7 +50,7 @@ function copyTemplateDir(srcDir, destDir, vars, writtenFiles) {
       copyTemplateDir(srcPath, destPath, vars, writtenFiles)
     } else if (isTextFile(entry)) {
       const raw = readFileSync(srcPath, 'utf8')
-      writeFileSync(destPath, renderPlaceholders(raw, vars), 'utf8')
+      writeFileSync(destPath, renderPlaceholders(raw, vars, entry), 'utf8')
       writtenFiles.push(destPath)
     } else {
       writeFileSync(destPath, readFileSync(srcPath))

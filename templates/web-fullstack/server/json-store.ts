@@ -29,8 +29,14 @@ export async function readRawSettings(dataDir = DEFAULT_DATA_DIR): Promise<AppSe
   try {
     const raw = await readFile(filePath, 'utf8')
     return AppSettingsSchema.parse(JSON.parse(raw))
-  } catch {
-    return DEFAULT_SETTINGS
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    // 首次启动尚无本地选择，先应用环境配置，密钥仅由服务端工厂读取。
+    return { llm: {
+      ...DEFAULT_SETTINGS.llm,
+      baseUrl: process.env.LLM_BASE_URL?.trim() || DEFAULT_SETTINGS.llm.baseUrl,
+      model: process.env.LLM_MODEL?.trim() || DEFAULT_SETTINGS.llm.model,
+    } }
   }
 }
 
@@ -44,8 +50,9 @@ export async function readAppData(dataDir = DEFAULT_DATA_DIR): Promise<AppData> 
   try {
     const raw = await readFile(filePath, 'utf8')
     return AppDataSchema.parse(JSON.parse(raw))
-  } catch {
-    return AppDataSchema.parse({})
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return AppDataSchema.parse({ version: 1, notes: [] })
   }
 }
 

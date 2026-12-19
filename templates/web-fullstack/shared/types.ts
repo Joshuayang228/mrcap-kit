@@ -16,7 +16,7 @@ export type AppSettings = z.infer<typeof AppSettingsSchema>
 export const DEFAULT_SETTINGS: AppSettings = AppSettingsSchema.parse({ llm: {} })
 
 export const AppDataSchema = z.object({
-  version: z.number().int().positive().default(1),
+  version: z.literal(1),
   updatedAt: z.string().default(() => new Date().toISOString()),
   notes: z.array(
     z.object({
@@ -24,8 +24,8 @@ export const AppDataSchema = z.object({
       title: z.string().min(1),
       content: z.string().default(''),
       createdAt: z.string(),
-    }),
-  ).default([]),
-})
+    }).strict(),
+  ),
+}).strict()
 
 export type AppData = z.infer<typeof AppDataSchema>

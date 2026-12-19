@@ -16,3 +16,7 @@
 
 - **【完成】** 发布 `mrcap-kit` `v0.1.0` 并推送至 `https://github.com/Joshuayang228/mrcap-kit`；`npm run verify`（3/3 CLI 单测 + `web-fullstack` 与 `web-static` 两套模板实生 `tsc` / 双 AST 门禁 / `vite build`）100% 通过。
 - **【决策】** 建立 `个人项目/中台/mrcap-kit` 独立开源仓，首版聚焦 `web-fullstack`（全栈 AI 工具）与 `web-static`（静态工具站），预装 `mrcap-ui#v0.6.1` 与 `mrcap-llm#v0.1.0`，并提供可选 `--vault` 参数按需生成个人 Vault 协作骨架。
+
+### 2026-12-20
+
+- v0.1.1 升级 UI v0.7.1 和 LLM v0.1.1，修复 Windows 入口、备份覆盖、损坏数据回退、模型列表竞态与文案转义。新增独立安装、真实服务及生产包交互检查。

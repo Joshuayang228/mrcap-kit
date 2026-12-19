@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Download, RefreshCw, Sparkles, Upload, X } from 'lucide-react'
 import {
   detectPresetIdFromBaseUrl,
@@ -22,7 +22,7 @@ import {
   type FontScaleId,
   type ThemeId,
 } from 'mrcap-ui'
-import type { AppSettings } from '../../shared/types'
+import { AppDataSchema, AppSettingsSchema, type AppData, type AppSettings } from '../../shared/types'
 
 export interface SettingsModalProps {
   open: boolean
@@ -42,6 +42,9 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
     const saved = typeof document !== 'undefined' ? document.documentElement.dataset.fontScale : undefined
     return saved === 'sm' || saved === 'lg' ? saved : 'md'
   })
+  const [pendingBackup, setPendingBackup] = useState<AppData | null>(null)
+  const revision = useRef(0)
+  const [currentPresetId, setCurrentPresetId] = useState('custom')
   const [form, setForm] = useState<AppSettings | null>(null)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -49,18 +52,47 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
   const [fetchedModels, setFetchedModels] = useState<string[]>([])
   const [notice, setNotice] = useState<{ tone: 'info' | 'danger'; text: string } | null>(null)
 
+  // 配置更新或弹窗关闭后，旧请求不得用过期的模型列表覆盖新输入。
+  function invalidate(clearModels = true) {
+    revision.current++
+    setTesting(false)
+    setSaving(false)
+    setFetchingModels(false)
+    setNotice(null)
+    if (clearModels) setFetchedModels([])
+  }
+
   useEffect(() => {
     if (!open) return
-    setNotice(null)
+    invalidate()
+    setForm(null)
+    setPendingBackup(null)
+    const id = revision.current
     fetch('/api/settings')
-      .then((res) => res.json())
-      .then((data: { settings: AppSettings }) => setForm(data.settings))
-      .catch(() => setNotice({ tone: 'danger', text: '读取本地设置失败' }))
+      .then(async res => {
+        if (!res.ok) throw new Error('读取失败')
+        const settings = AppSettingsSchema.parse((await res.json()).settings)
+        if (revision.current !== id) return
+        setCurrentPresetId(detectPresetIdFromBaseUrl(settings.llm.baseUrl))
+        setForm(settings)
+      })
+      .catch(() => {
+        if (revision.current === id) setNotice({ tone: 'danger', text: '读取本地设置失败' })
+      })
+    return () => { revision.current++ }
   }, [open])
 
   if (!open) return null
 
-  const currentPresetId = form ? detectPresetIdFromBaseUrl(form.llm.baseUrl) : 'custom'
+  function updateField(field: 'baseUrl' | 'apiKey' | 'model', value: string) {
+    invalidate(field !== 'model')
+    if (field === 'baseUrl') setCurrentPresetId('custom')
+    setForm(prev => prev && ({ llm: {
+      ...prev.llm,
+      ...(field === 'baseUrl' ? { provider: 'auto' as const } : {}),
+      [field]: value,
+    } }))
+  }
 
   function handleThemeChange(next: ThemeId) {
     setTheme(next)
@@ -74,10 +106,14 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
 
   function handlePresetChange(presetId: string) {
     if (!form) return
+    invalidate()
+    setCurrentPresetId(presetId)
+    if (presetId === 'custom') {
+      setForm({ llm: { ...form.llm, provider: 'auto', baseUrl: '' } })
+      return
+    }
     const preset = PROVIDER_PRESETS.find((p) => p.id === presetId)
     if (!preset) return
-    setNotice(null)
-    setFetchedModels([])
     setForm({
       ...form,
       llm: {
@@ -91,6 +127,7 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
 
   async function handleFetchModels() {
     if (!form) return
+    const id = revision.current
     setFetchingModels(true)
     setNotice(null)
     try {
@@ -100,6 +137,7 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
         body: JSON.stringify(form),
       })
       const data = (await res.json()) as { ok: boolean; models?: string[]; error?: string }
+      if (id !== revision.current) return
       if (!data.ok) {
         setNotice({ tone: 'danger', text: data.error || '获取模型列表失败' })
         return
@@ -109,20 +147,22 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
       if (list.length === 0) {
         setNotice({ tone: 'info', text: '该接口未返回模型列表，请手动填写模型名' })
       } else {
-        if (!form.llm.model || !list.includes(form.llm.model)) {
-          setForm({ ...form, llm: { ...form.llm, model: list[0] } })
-        }
+        setForm(prev => prev && !prev.llm.model
+          ? { llm: { ...prev.llm, model: list[0] } }
+          : prev)
         setNotice({ tone: 'info', text: `已获取 ${list.length} 个可用模型` })
       }
     } catch {
+      if (id !== revision.current) return
       setNotice({ tone: 'danger', text: '拉取模型列表失败，请检查网络或服务状态' })
     } finally {
-      setFetchingModels(false)
+      if (id === revision.current) setFetchingModels(false)
     }
   }
 
   async function handleTestConnection() {
     if (!form) return
+    const id = revision.current
     setTesting(true)
     setNotice(null)
     try {
@@ -132,20 +172,23 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
         body: JSON.stringify(form),
       })
       const data = (await res.json()) as { ok: boolean; latencyMs?: number; error?: string }
+      if (id !== revision.current) return
       if (data.ok) {
         setNotice({ tone: 'info', text: `连接成功（耗时 ${data.latencyMs ?? 0}ms）` })
       } else {
         setNotice({ tone: 'danger', text: data.error || '连接失败' })
       }
     } catch {
+      if (id !== revision.current) return
       setNotice({ tone: 'danger', text: '无法连接到本地服务端' })
     } finally {
-      setTesting(false)
+      if (id === revision.current) setTesting(false)
     }
   }
 
   async function handleSave() {
     if (!form) return
+    const id = revision.current
     setSaving(true)
     try {
       const res = await fetch('/api/settings', {
@@ -153,45 +196,67 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
+      if (id !== revision.current) return
       if (!res.ok) throw new Error('保存失败')
       toast('设置已保存', 'success')
       onClose()
     } catch {
+      if (id !== revision.current) return
       setNotice({ tone: 'danger', text: '保存设置失败，请重试' })
     } finally {
-      setSaving(false)
+      if (id === revision.current) setSaving(false)
     }
   }
 
   async function handleExportBackup() {
-    const res = await fetch('/api/data')
-    const data = await res.json()
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `{{APP_NAME}}-backup-${new Date().toISOString().slice(0, 10)}.json`
-    link.click()
-    URL.revokeObjectURL(url)
-    toast('已导出本地备份', 'success')
+    try {
+      const res = await fetch('/api/data')
+      if (!res.ok) throw new Error('读取失败')
+      const data = AppDataSchema.parse(await res.json())
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `{{APP_NAME}}-backup-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast('已导出本地备份', 'success')
+    } catch {
+      setNotice({ tone: 'danger', text: '导出失败，请检查本地数据和服务' })
+    }
   }
 
   async function handleImportBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
+    setPendingBackup(null)
     if (!file) return
+    const id = revision.current
     try {
-      const parsed = JSON.parse(await file.text())
+      const parsed = AppDataSchema.parse(JSON.parse(await file.text()))
+      if (revision.current !== id) return
+      setPendingBackup(parsed)
+    } catch {
+      if (id === revision.current) setNotice({ tone: 'danger', text: '备份格式或版本无效，未导入' })
+    }
+  }
+
+  async function applyBackup(parsed: AppData) {
+    const id = revision.current
+    setPendingBackup(null)
+    try {
       const res = await fetch('/api/data', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(parsed),
       })
-      if (!res.ok) throw new Error('格式无效')
+      if (revision.current !== id) return
+      if (!res.ok) throw new Error('导入失败')
       toast('已导入备份数据', 'success')
       onBackupImported?.()
     } catch {
-      setNotice({ tone: 'danger', text: '备份文件格式无效，导入失败' })
+      if (id !== revision.current) return
+      setNotice({ tone: 'danger', text: '导入失败，请检查备份格式和本地服务' })
     }
   }
 
@@ -284,7 +349,7 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
             <FormField label="Base URL">
               <TextField
                 value={form.llm.baseUrl}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, llm: { ...form.llm, baseUrl: e.target.value } })}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => updateField('baseUrl', e.target.value)}
                 placeholder="https://api.deepseek.com"
               />
             </FormField>
@@ -293,7 +358,7 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
               <TextField
                 type="password"
                 value={form.llm.apiKey}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, llm: { ...form.llm, apiKey: e.target.value } })}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => updateField('apiKey', e.target.value)}
                 placeholder="输入 API Key（本机 Ollama 可留空）"
               />
             </FormField>
@@ -304,8 +369,11 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
                   <SelectField
                     aria-label="选择已拉取模型"
                     value={form.llm.model}
-                    onChange={(e) => setForm({ ...form, llm: { ...form.llm, model: e.target.value } })}
+                    onChange={(e) => updateField('model', e.target.value)}
                   >
+                    {form.llm.model && !fetchedModels.includes(form.llm.model) && (
+                      <option value={form.llm.model}>{form.llm.model}</option>
+                    )}
                     {fetchedModels.map((m) => (
                       <option key={m} value={m}>{m}</option>
                     ))}
@@ -313,7 +381,7 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
                 ) : (
                   <TextField
                     value={form.llm.model}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, llm: { ...form.llm, model: e.target.value } })}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => updateField('model', e.target.value)}
                     placeholder="deepseek-chat"
                   />
                 )}
@@ -352,6 +420,13 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
           </div>
         </section>
 
+        {pendingBackup && (
+          <div role="alert" className="space-y-2">
+            <p>将用备份中的 {pendingBackup.notes.length} 条记录替换全部现有记录，此操作无法撤销。</p>
+            <ActionButton onClick={() => setPendingBackup(null)}>取消导入</ActionButton>
+            <ActionButton tone="danger" onClick={() => applyBackup(pendingBackup)}>确认替换</ActionButton>
+          </div>
+        )}
         {notice ? <InlineNotice tone={notice.tone}>{notice.text}</InlineNotice> : null}
       </div>
 

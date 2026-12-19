@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import cors from 'cors'
 import express, { type Request, type Response } from 'express'
 import { chatComplete, classifyLLMError, listModels, maskSecret, testConnection } from 'mrcap-llm'
@@ -83,15 +85,23 @@ export function createApp(dataDir = DEFAULT_DATA_DIR) {
 
   // 业务数据与一键备份导出/导入
   app.get('/api/data', async (_req: Request, res: Response) => {
-    res.json(await readAppData(dataDir))
+    try {
+      res.json(await readAppData(dataDir))
+    } catch {
+      res.status(500).json({ error: '读取本地数据失败，请检查文件' })
+    }
   })
 
   app.put('/api/data', async (req: Request, res: Response) => {
+    const parsed = AppDataSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: '备份格式或版本无效' })
+      return
+    }
     try {
-      const parsed = AppDataSchema.parse(req.body)
-      res.json(await writeAppData(parsed, dataDir))
+      res.json(await writeAppData(parsed.data, dataDir))
     } catch {
-      res.status(400).json({ error: '数据格式无效' })
+      res.status(500).json({ error: '写入本地数据失败' })
     }
   })
 
@@ -115,12 +125,15 @@ export function createApp(dataDir = DEFAULT_DATA_DIR) {
     }
   })
 
+  app.use(express.static(resolve('dist')))
   return app
 }
 
-if (import.meta.url === `file://${process.argv[1].replaceAll('\\', '/')}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const port = Number(process.env.PORT ?? 3080)
-  createApp().listen(port, '127.0.0.1', () => {
-    console.log(`[{{APP_NAME}}] server listening on http://127.0.0.1:${port}`)
+  const server = createApp().listen(port, '127.0.0.1', () => {
+    const address = server.address()
+    if (!address || typeof address === 'string') return
+    console.log(`[{{APP_NAME}}] server listening on http://127.0.0.1:${address.port}`)
   })
 }

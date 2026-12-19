@@ -18,7 +18,7 @@ describe('mrcap-kit 脚手架生成器', () => {
         targetDir: target,
         template: 'web-fullstack',
         title: '演示助手',
-        description: '测试描述',
+        description: '测试 "引号" $& {{APP_NAME}} \\ \n换行',
         vault: true,
       })
       expect(res.fileCount).toBeGreaterThanOrEqual(15)
@@ -28,7 +28,8 @@ describe('mrcap-kit 脚手架生成器', () => {
 
       const pkg = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8'))
       expect(pkg.name).toBe('demo-ai-app')
-      expect(pkg.description).toBe('测试描述')
+      expect(pkg.description).toBe('测试 "引号" $& {{APP_NAME}} \\ \n换行')
+      expect(readFileSync(join(target, 'src/App.tsx'), 'utf8')).toContain('subtitle={' + JSON.stringify(pkg.description) + '}')
       expect(pkg.dependencies['mrcap-ui']).toContain('Joshuayang228/mrcap-ui')
       expect(pkg.dependencies['mrcap-llm']).toContain('Joshuayang228/mrcap-llm')
 

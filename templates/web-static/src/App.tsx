@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import {
   ActionButton,
@@ -25,13 +25,15 @@ interface LocalItem {
 
 const STORAGE_KEY = '{{APP_NAME}}:items'
 
-function readLocalItems(): LocalItem[] {
+function readLocalItems(): LocalItem[] | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
+    const parsed = raw === null ? [] : JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.every(item =>
+      item && typeof item.id === 'string' && typeof item.text === 'string' && typeof item.createdAt === 'string'
+    ) ? parsed : null
   } catch {
-    return []
+    return null
   }
 }
 
@@ -44,21 +46,26 @@ export function App() {
     const saved = typeof document !== 'undefined' ? document.documentElement.dataset.fontScale : undefined
     return saved === 'sm' || saved === 'lg' ? saved : 'md'
   })
-  const [items, setItems] = useState<LocalItem[]>(() => readLocalItems())
+  const [items, setItems] = useState(readLocalItems)
   const [draft, setDraft] = useState('')
 
-  useEffect(() => {
+  // 仅用户操作触发写入。读失败时保留原文，写失败时保留草稿和已显示的列表。
+  function persist(next: LocalItem[]) {
+    if (!items) return false
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      setItems(next)
+      return true
     } catch {
-      // 忽略受限存储异常
+      toast('本地保存失败，请检查存储空间和权限', 'error')
+      return false
     }
-  }, [items])
+  }
 
   function handleAdd() {
     const text = draft.trim()
-    if (!text) return
-    setItems((prev) => [{ id: crypto.randomUUID(), text, createdAt: new Date().toISOString() }, ...prev])
+    if (!text || !items) return
+    if (!persist([{ id: crypto.randomUUID(), text, createdAt: new Date().toISOString() }, ...items])) return
     setDraft('')
     toast('已记录到本地', 'success')
   }
@@ -125,14 +132,16 @@ export function App() {
               }}
               placeholder="输入内容并按回车添加…"
             />
-            <ActionButton variant="solid" tone="accent" disabled={!draft.trim()} onClick={handleAdd}>
+            <ActionButton variant="solid" tone="accent" disabled={!items || !draft.trim()} onClick={handleAdd}>
               <Plus size={15} />
               <span>添加</span>
             </ActionButton>
           </div>
         </SurfaceCard>
 
-        {items.length === 0 ? (
+        {!items ? (
+          <p role="alert">本地记录读取失败，已暂停写入。请检查原数据或浏览器权限后刷新。</p>
+        ) : items.length === 0 ? (
           <EmptyState title="还没有记录" description="在上方输入第一条内容即可开始，数据仅保存在本机浏览器。" />
         ) : (
           <SurfaceCard className="divide-y divide-[var(--border-subtle)] overflow-hidden">
@@ -142,7 +151,7 @@ export function App() {
                 <IconButton
                   label={`删除 ${item.text}`}
                   title="删除"
-                  onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                  onClick={() => persist(items.filter((x) => x.id !== item.id))}
                 >
                   <Trash2 size={15} />
                 </IconButton>
