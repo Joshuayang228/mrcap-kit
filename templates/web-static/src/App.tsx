@@ -7,6 +7,7 @@ import {
   DESIGN_THEME_ASSETS,
   EmptyState,
   IconButton,
+  InlineNotice,
   normalizeThemeId,
   PageHeader,
   SegmentedControl,
@@ -140,7 +141,9 @@ export function App() {
         </SurfaceCard>
 
         {!items ? (
-          <p role="alert">本地记录读取失败，已暂停写入。请检查原数据或浏览器权限后刷新。</p>
+          <InlineNotice tone="danger">
+            本地记录读取失败，已暂停写入。请检查原数据或浏览器权限后刷新。
+          </InlineNotice>
         ) : items.length === 0 ? (
           <EmptyState title="还没有记录" description="在上方输入第一条内容即可开始，数据仅保存在本机浏览器。" />
         ) : (

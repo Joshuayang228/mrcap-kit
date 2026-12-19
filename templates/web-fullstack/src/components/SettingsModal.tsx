@@ -420,13 +420,24 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
           </div>
         </section>
 
-        {pendingBackup && (
-          <div role="alert" className="space-y-2">
-            <p>将用备份中的 {pendingBackup.notes.length} 条记录替换全部现有记录，此操作无法撤销。</p>
-            <ActionButton onClick={() => setPendingBackup(null)}>取消导入</ActionButton>
-            <ActionButton tone="danger" onClick={() => applyBackup(pendingBackup)}>确认替换</ActionButton>
-          </div>
-        )}
+        {pendingBackup ? (
+          <InlineNotice
+            tone="warning"
+            role="alert"
+            action={
+              <div className="flex items-center gap-2">
+                <ActionButton size="sm" variant="plain" onClick={() => setPendingBackup(null)}>
+                  取消导入
+                </ActionButton>
+                <ActionButton size="sm" variant="solid" tone="danger" onClick={() => applyBackup(pendingBackup)}>
+                  确认替换
+                </ActionButton>
+              </div>
+            }
+          >
+            将用备份中的 {pendingBackup.notes.length} 条记录替换全部现有记录，此操作无法撤销。
+          </InlineNotice>
+        ) : null}
         {notice ? <InlineNotice tone={notice.tone}>{notice.text}</InlineNotice> : null}
       </div>
 
