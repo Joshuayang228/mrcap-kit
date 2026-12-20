@@ -45,6 +45,7 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
   })
   const [pendingBackup, setPendingBackup] = useState<AppData | null>(null)
   const revision = useRef(0)
+  const importInputRef = useRef<HTMLInputElement>(null)
   const [currentPresetId, setCurrentPresetId] = useState('custom')
   const [form, setForm] = useState<AppSettings | null>(null)
   const [saving, setSaving] = useState(false)
@@ -413,13 +414,11 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
               <Download size={14} />
               <span>导出 JSON</span>
             </ActionButton>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 min-h-8 text-[length:var(--type-control)] font-medium transition hover:bg-[var(--hover-overlay)]"
-              style={{ borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}
-            >
+            <ActionButton onClick={() => importInputRef.current?.click()}>
               <Upload size={14} />
               <span>导入 JSON</span>
-              <input type="file" accept="application/json" className="hidden" onChange={handleImportBackup} />
-            </label>
+            </ActionButton>
+            <input ref={importInputRef} type="file" accept="application/json" className="hidden" onChange={handleImportBackup} />
           </div>
         </section>
 
