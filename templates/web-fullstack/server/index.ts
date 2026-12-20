@@ -12,13 +12,21 @@ import {
   writeAppData,
   writeRawSettings,
 } from './json-store.js'
-import { appendUsage, summarizeUsage } from './usage-ledger.js'
+import { observeUsage, readUsage, summarizeUsage } from './usage-ledger.js'
 import { loadLLMConfig, resolveLLMConfig } from './llm-config.js'
 
 export function createApp(dataDir = DEFAULT_DATA_DIR) {
   const app = express()
   app.use(cors())
   app.use(express.json({ limit: '4mb' }))
+
+  app.get('/api/usage/records', async (_req: Request, res: Response) => {
+    try {
+      res.set('Cache-Control', 'no-store').json(await readUsage(dataDir))
+    } catch {
+      res.status(500).json({ error: '用量读取失败，请检查本地账本' })
+    }
+  })
 
   app.get('/api/usage/summary', async (_req: Request, res: Response) => {
     try { res.json(await summarizeUsage(dataDir)) } catch { res.status(500).json({ error: '读取用量失败' }) }
@@ -122,7 +130,7 @@ export function createApp(dataDir = DEFAULT_DATA_DIR) {
           { role: 'user', content: prompt },
         ],
         caller: 'demo-ask',
-        onUsage: (report) => { void appendUsage(report, dataDir) },
+        onUsage: observeUsage(dataDir),
       })
       res.json({ reply })
     } catch (err) {
@@ -143,4 +151,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.log(`[{{APP_NAME}}] server listening on http://127.0.0.1:${address.port}`)
   })
 }
-

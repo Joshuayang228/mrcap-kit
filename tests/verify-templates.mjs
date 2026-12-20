@@ -1,3 +1,4 @@
+import { verifyUsage } from './model-contract.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { execFileSync, spawn } from 'node:child_process'
@@ -37,6 +38,7 @@ async function verifyService(cwd) {
     assert.equal((await put('settings', { llm: { model: 'saved', baseUrl: 'http://localhost:8888' } })).status, 200)
     assert.equal((await settings()).model, 'saved')
     assert.equal((await settings()).baseUrl, 'http://localhost:8888')
+    await verifyUsage(url)
     const notes = [{ id: '1', title: '保留', content: 'abc', createdAt: new Date().toISOString() }]
     assert.equal((await put('data', { version: 1, notes })).status, 200)
     const file = join(cwd, 'data/app-data.json')
@@ -45,6 +47,9 @@ async function verifyService(cwd) {
       assert.equal((await put('data', bad)).status, 400)
       assert.equal(readFileSync(file, 'utf8'), saved)
     }
+    assert.equal((await put('data', { version: 1, notes: [] })).status, 200)
+    assert.equal((await put('data', JSON.parse(saved))).status, 200)
+    assert.deepEqual((await (await fetch(url + '/api/data')).json()).notes, notes)
     writeFileSync(file, '{broken')
     assert.equal((await fetch(url + '/api/data')).status, 500)
     assert.equal(readFileSync(file, 'utf8'), '{broken')

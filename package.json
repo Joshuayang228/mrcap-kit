@@ -1,6 +1,6 @@
 {
   "name": "mrcap-kit",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "瓶盖先生个人 App 工厂的零依赖工程脚手架中台（预装 mrcap-ui + mrcap-llm + 现成模型外观设置面板 + 原子本地存储 + 双 AST 门禁）",
   "license": "MIT",
   "author": "Joshuayang228",
@@ -25,6 +25,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "example:notes": "node examples/create-notes.mjs",
     "create": "node bin/create.mjs",
     "test": "vitest run",
     "test:templates": "node tests/verify-templates.mjs",
@@ -58,4 +59,3 @@
     "zod": "^4.1.5"
   }
 }
-

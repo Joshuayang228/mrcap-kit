@@ -38,3 +38,20 @@ npm run verify
 ### 本地模型用量账本
 
 全栈模板会把每次模型调用的 provider、model、成功状态、耗时和 Token 统计保存在 data/usage.json，并提供 GET /api/usage/summary。不会保存提示词、模型回复或 API Key。
+
+## 拾页 · 独立消费示例
+
+在仓库根目录执行以下命令。生成器拒绝覆盖已有项目，重复验证可传入一个新目录。
+
+```sh
+npm run example:notes
+cd examples/notes
+npm install
+npm test
+npm run build
+npm start
+```
+
+打开 http://127.0.0.1:3080/ 。无需模型即可保存和搜索笔记。只有点击 AI 整理才发送正文。示例通过脚手架生成基础工程，业务增量保存在 examples/source。生成目录不提交。
+
+用量面板按浏览器本地日期、功能和模型筛选 GET /api/usage/records 返回的最近 2000 条记录。GET /api/usage/summary 保留服务端今日统计。一个生成调用按 SDK 的一次 onUsage 回调记录，JSON 修复会另计，内部网络重试不单列。未上报的用量不参与估算。按协议和模型名在当前浏览器保存人民币单价，按当前价格重算，缓存不重复计费。相同协议和模型名的不同渠道会合并。账本只支持单服务进程写入，不包含在业务备份内。

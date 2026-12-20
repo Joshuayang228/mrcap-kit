@@ -1,3 +1,4 @@
+import { UsagePanel } from './UsagePanel'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Download, RefreshCw, Sparkles, Upload, X } from 'lucide-react'
 import {
@@ -400,6 +401,8 @@ export function SettingsModal({ open, onClose, onBackupImported }: SettingsModal
             </div>
           </section>
         ) : null}
+
+        {open && <UsagePanel />}
 
         <section className="space-y-2.5">
           <div className="text-[length:var(--type-caption)] font-medium" style={{ color: 'var(--text-muted)' }}>

@@ -16,6 +16,7 @@ const key = appName + ':items'
 let complete
 let writes = 0
 globalThis.fetch = async (url, options) => {
+  if (url === '/api/usage/records') return Response.json([])
   if (url === '/api/settings/models') return new Promise(resolve => { complete = resolve })
   if (url === '/api/settings') return Response.json({ settings: { llm: {} } })
   if (url === '/api/data' && options?.method === 'PUT') writes++
