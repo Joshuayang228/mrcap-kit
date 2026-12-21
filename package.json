@@ -1,6 +1,6 @@
 {
   "name": "mrcap-kit",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "瓶盖先生个人 App 工厂的零依赖工程脚手架中台（预装 mrcap-ui + mrcap-llm + 现成模型外观设置面板 + 原子本地存储 + 双 AST 门禁）",
   "license": "MIT",
   "author": "Joshuayang228",
@@ -47,8 +47,8 @@
     "express": "^5.1.0",
     "jsdom": "^26.1.0",
     "lucide-react": "^0.511.0",
-    "mrcap-llm": "github:Joshuayang228/mrcap-llm#v0.1.2",
-    "mrcap-ui": "github:Joshuayang228/mrcap-ui#v0.7.2",
+    "mrcap-llm": "github:Joshuayang228/mrcap-llm#v0.2.2",
+    "mrcap-ui": "github:Joshuayang228/mrcap-ui#v0.7.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "tailwindcss": "^4.1.7",
