@@ -4,11 +4,11 @@
 
 ## 内置模板
 
-- **`web-fullstack`**（默认）：Vite 6 + React 19 + Tailwind v4 + Express 5 + `mrcap-ui#v0.7.1` + `mrcap-llm#v0.1.2`，内置：
+- **`web-fullstack`**（默认）：Vite 6 + React 19 + Tailwind v4 + Express 5 + `mrcap-ui#v0.7.2` + `mrcap-llm#v0.1.2`，内置：
   - 开箱即用的「外观 + 21 项 Provider 模型连接 + 拉取模型 + 测试连接 + JSON 备份」设置弹窗
   - 防路径穿越的原子 JSON 本地存储
   - 双 AST 门禁测试（`mrcap-ui/gate` + `mrcap-llm/gate`）
-- **`web-static`**：纯前端轻量工具站（Vite 6 + React 19 + Tailwind v4 + `mrcap-ui#v0.7.1` + `localStorage` + `mrcap-ui/gate`），零后端，适合直接部署静态托管。
+- **`web-static`**：纯前端轻量工具站（Vite 6 + React 19 + Tailwind v4 + `mrcap-ui#v0.7.2` + `localStorage` + `mrcap-ui/gate`），零后端，适合直接部署静态托管。
 
 ## 快速使用
 
@@ -55,3 +55,5 @@ npm start
 打开 http://127.0.0.1:3080/ 。无需模型即可保存和搜索笔记。只有点击 AI 整理才发送正文。示例通过脚手架生成基础工程，业务增量保存在 examples/source。生成目录不提交。
 
 用量面板按浏览器本地日期、功能和模型筛选 GET /api/usage/records 返回的最近 2000 条记录。GET /api/usage/summary 保留服务端今日统计。一个生成调用按 SDK 的一次 onUsage 回调记录，JSON 修复会另计，内部网络重试不单列。未上报的用量不参与估算。按协议和模型名在当前浏览器保存人民币单价，按当前价格重算，缓存不重复计费。相同协议和模型名的不同渠道会合并。账本只支持单服务进程写入，不包含在业务备份内。
+
+含中文的名称会加入稳定摘要以隔离静态应用的存储键。重新生成旧项目时请先导出数据，核对应用归属后再导入。已有项目不会自动迁移。

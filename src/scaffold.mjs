@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,8 +17,12 @@ export function toPackageName(rawName) {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return cleaned || 'mrcap-app'
+    .replace(/^[._-]+|-+$/g, '')
+  // 纯中文目录不能共用静态模板的 localStorage 键，重建同名项目仍需稳定。
+  const normalized = String(rawName || '').trim().normalize()
+  if (cleaned && !/[^a-zA-Z0-9._ -]/.test(normalized)) return cleaned
+  const suffix = createHash('sha256').update(normalized).digest('hex').slice(0, 16)
+  return (cleaned || 'mrcap-app') + '-' + suffix
 }
 
 function isTextFile(fileName) {

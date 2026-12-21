@@ -7,7 +7,11 @@ import { scaffoldProject, toPackageName } from '../src/scaffold.mjs'
 describe('mrcap-kit 脚手架生成器', () => {
   it('toPackageName 规范化中英文项目名为合法包名', () => {
     expect(toPackageName('My Cool App')).toBe('my-cool-app')
-    expect(toPackageName('极简记账')).toBe('mrcap-app')
+    expect(toPackageName('中文.工具')).toMatch(/^[a-z0-9]/)
+    expect(toPackageName('记账2')).not.toBe(toPackageName('英语2'))
+    expect(toPackageName(' 记账2 ')).toBe(toPackageName('记账2'))
+    expect(toPackageName('极简记账')).not.toBe(toPackageName('英语学习'))
+    expect(toPackageName('极简记账')).toMatch(/^mrcap-app-[a-f0-9]{16}$/)
   })
 
   it('生成 web-fullstack 项目并替换占位符、还原 .gitignore 且支持 --vault', () => {

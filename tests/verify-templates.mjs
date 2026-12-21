@@ -29,6 +29,7 @@ async function verifyService(cwd) {
     })
     assert.match(await (await fetch(url)).text(), /<div id="root"/)
     assert.deepEqual(await (await fetch(url + '/api/health')).json(), { ok: true })
+    assert.equal((await fetch(url + '/api/settings', { headers: { Origin: 'https://other.invalid' } })).status, 403)
     const settings = async () => (await (await fetch(url + '/api/settings')).json()).settings.llm
     assert.equal((await settings()).model, 'test-model')
     assert.equal((await settings()).baseUrl, 'http://localhost:8080')
