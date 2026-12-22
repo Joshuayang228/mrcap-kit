@@ -19,7 +19,7 @@
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "lucide-react": "^0.511.0",
-    "mrcap-llm": "github:Joshuayang228/mrcap-llm#v0.2.2",
+    "mrcap-llm": "github:Joshuayang228/mrcap-llm#v0.3.0",
     "mrcap-ui": "github:Joshuayang228/mrcap-ui#v0.8.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

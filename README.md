@@ -4,7 +4,7 @@
 
 ## 内置模板
 
-- **`web-fullstack`**（默认）：Vite 6 + React 19 + Tailwind v4 + Express 5 + `mrcap-ui#v0.8.0` + `mrcap-llm#v0.2.2`，内置：
+- **`web-fullstack`**（默认）：Vite 6 + React 19 + Tailwind v4 + Express 5 + `mrcap-ui#v0.8.0` + `mrcap-llm#v0.3.0`，内置：
   - 开箱即用的「外观 + 21 项 Provider 模型连接 + 拉取模型 + 测试连接 + JSON 备份」设置弹窗
   - 防路径穿越的原子 JSON 本地存储
   - 双 AST 门禁测试（`mrcap-ui/gate` + `mrcap-llm/gate`）
