@@ -6,7 +6,7 @@
 
 - **`web-fullstack`**（默认）：Vite 6 + React 19 + Tailwind v4 + Express 5 + `mrcap-ui#v0.8.0` + `mrcap-llm#v0.4.0`，内置：
   - 开箱即用的「外观 + 21 项 Provider 模型连接 + 拉取模型 + 测试连接 + JSON 备份」设置弹窗
-  - 防路径穿越的原子 JSON 本地存储
+  - 通过 `mrcap-data/json`（v0.3.1）复用安全路径、原子 JSON 和限长账本，支持 Node 20，无需 SQLite
   - 双 AST 门禁测试（`mrcap-ui/gate` + `mrcap-llm/gate`）
 - **`web-static`**：纯前端轻量工具站（Vite 6 + React 19 + Tailwind v4 + `mrcap-ui#v0.8.0` + `localStorage` + `mrcap-ui/gate`），零后端，适合直接部署静态托管。
 

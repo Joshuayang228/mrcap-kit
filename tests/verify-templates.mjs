@@ -83,7 +83,9 @@ try {
       symlinkSync(join(repoRoot, 'node_modules'), modules, 'junction')
     }
     const pkg = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'))
-    for (const name of ['mrcap-ui', 'mrcap-llm']) {
+    if (template === 'web-fullstack') assert.ok(pkg.dependencies['mrcap-data'])
+    else assert.equal(pkg.dependencies['mrcap-data'], undefined)
+    for (const name of ['mrcap-ui', 'mrcap-llm', 'mrcap-data']) {
       if (!pkg.dependencies[name]) continue
       const installed = JSON.parse(readFileSync(join(modules, name, 'package.json'), 'utf8'))
       assert.ok(pkg.dependencies[name].endsWith('#v' + installed.version))
