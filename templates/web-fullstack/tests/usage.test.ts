@@ -17,6 +17,10 @@ it('并发写入、隔离目录、缺失用量与损坏保护', async () => {
     await Promise.all(Array.from({ length: 12 }, (_, i) => appendUsage({ ...report, caller: String(i) }, dir)))
     await appendUsage({ ...report, usage: null, ok: false }, dir)
     expect(await summarizeUsage(dir)).toMatchObject({ requests: 13, failures: 1, promptTokens: 120, completionTokens: 24 })
+    await appendUsage({ provider: 'deepseek', vendor: 'DeepSeek', model: 'deepseek-tts', durationMs: 50,
+      ok: true, failoverUsed: false, usage: null, media: { kind: 'tts', characters: 8 } }, dir)
+    expect(await summarizeUsage(dir)).toMatchObject({ requests: 14, promptTokens: 120, completionTokens: 24 })
+    expect((await readUsage(dir)).at(-1)).toMatchObject({ vendor: 'DeepSeek', media: { kind: 'tts', characters: 8 } })
     expect(await readFile(file, 'utf8')).not.toContain('private-content')
     const rows = await readUsage(dir)
     expect(estimate(rows[0], ['1','2','0.5',''])).toBeCloseTo(0.000012, 9)

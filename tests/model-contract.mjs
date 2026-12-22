@@ -27,6 +27,7 @@ export async function verifyUsage(url) {
     const records = await (await fetch(url + '/api/usage/records')).json()
     assert.equal(records.length, 2)
     assert.equal(records[0].usage.promptTokens, 32)
+    assert.equal(records[0].vendor, '自定义服务')
     assert.equal(records[0].usage.completionTokens, 8)
     assert.equal(records[1].ok, false)
     assert.equal(records[1].usage, null)
