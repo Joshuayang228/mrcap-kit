@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
-    "mrcap-ui": "github:Joshuayang228/mrcap-ui#v0.8.0",
+    "mrcap-ui": "github:Joshuayang228/mrcap-ui#v0.9.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

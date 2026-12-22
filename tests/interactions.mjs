@@ -39,6 +39,13 @@ try {
     assert.equal(localStorage.getItem(key), null)
   } else {
     fireEvent.click(await screen.findByLabelText('打开应用设置'))
+    const dark = await screen.findByRole('button', { name: /曜石/ })
+    fireEvent.click(dark)
+    await screen.findByRole('button', { name: /曜石/, pressed: true })
+    assert.equal(document.documentElement.dataset.theme, 'yao-stone')
+    fireEvent.click(screen.getByRole('button', { name: /瓷青/ }))
+    await screen.findByRole('button', { name: /瓷青/, pressed: true })
+    assert.equal(document.documentElement.dataset.theme, 'porcelain-blue')
     const model = await screen.findByPlaceholderText('deepseek-chat')
     fireEvent.click(screen.getByText('拉取模型'))
     fireEvent.input(model, { target: { value: 'new-model' } })
