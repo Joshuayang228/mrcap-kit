@@ -1,6 +1,6 @@
 {
   "name": "mrcap-kit",
-  "version": "0.2.8",
+  "version": "0.3.0",
   "description": "瓶盖先生个人 App 工厂的零依赖工程脚手架中台（预装 mrcap-ui + mrcap-llm + 现成模型外观设置面板 + 原子本地存储 + 双 AST 门禁）",
   "license": "MIT",
   "author": "Joshuayang228",
@@ -14,6 +14,10 @@
   },
   "exports": {
     ".": "./src/scaffold.mjs",
+    "./settings-source": {
+      "types": "./src/settings-source.d.ts",
+      "import": "./src/settings-source.mjs"
+    },
     "./skills/mrcap-kit.md": "./skills/mrcap-kit.md"
   },
   "files": [

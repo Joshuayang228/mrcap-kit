@@ -7,6 +7,7 @@
 | S0 项目初始化与施工合同 | ✅ 完成 | 落户 `个人项目/中台/mrcap-kit`，明确两套模板与 L2 模板边界 | [v0.1.0 施工合同](requirements/mrcap-kit-v0.1.0-contract.md) |
 | S1 两套模板与零依赖 CLI | ✅ 完成 | 完成 `web-fullstack` / `web-static` 模板、`bin/create.mjs` 与 `skills/mrcap-kit.md` | [架构与质量](architecture.md) |
 | S2 端到端自检与 v0.1.0 发版 | ✅ 完成 | 实生两套模板全部通过 `tsc` + 双 AST 门禁 + `vite build`，推送 `Joshuayang228/mrcap-kit#v0.1.0` | [v0.1.0 施工合同](requirements/mrcap-kit-v0.1.0-contract.md) |
+| S3 设置与用量唯一维护源接口 | ✅ 完成 | 新增零依赖 ESM 子路径 `mrcap-kit/settings-source`（渲染 + 只读差异检查 + `npm pack` 离线实证） | [架构与质量](architecture.md) |
 
 ---
 
@@ -29,3 +30,8 @@
 ## 主题选择器同步
 
 两套模板固定到 mrcap-ui v0.9.0。全栈设置复用 ThemePicker，交互回归覆盖选中状态与实际主题同步。
+
+### v0.3.0 · 设置与用量唯一维护源
+
+- **【完成】** 复用 `src/scaffold.mjs` 的 `renderPlaceholders` 新增公开 ESM 子路径 `mrcap-kit/settings-source`（`src/settings-source.mjs` + `src/settings-source.d.ts`），以 `templates/web-fullstack` 现有 `src/components/SettingsModal.tsx`、`src/components/UsagePanel.tsx`、`server/usage-ledger.ts` 为固定允许列表唯一维护源，提供 `renderSettingsSource` 与只读 `checkSettingsSource`。
+- **【决策】** 严格保持只读与零运行依赖：不写入目标文件、不接受任意路径、强制 `appName` 安全校验、按字节归一 CRLF/LF、防软链/目录顶替篡改、结果仅返回状态与 SHA-256 不输出文件内容。

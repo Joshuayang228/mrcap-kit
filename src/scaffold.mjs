@@ -32,7 +32,7 @@ function isTextFile(fileName) {
   return TEXT_EXTENSIONS.has(fileName.slice(idx).toLowerCase())
 }
 
-function renderPlaceholders(content, vars, file) {
+export function renderPlaceholders(content, vars, file) {
   // 单次回调替换，文案中的美元符和占位符保持原样。按目标语法编码。
   const values = { APP_NAME: vars.appName, APP_TITLE: vars.appTitle, APP_DESCRIPTION: vars.appDescription }
   return content.replace(/("?)\{\{(APP_NAME|APP_TITLE|APP_DESCRIPTION)\}\}\1/g, (_, quote, key) => {

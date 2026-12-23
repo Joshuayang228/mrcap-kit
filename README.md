@@ -57,3 +57,27 @@ npm start
 用量面板按浏览器本地日期、功能和模型筛选 GET /api/usage/records 返回的最近 2000 条记录。GET /api/usage/summary 保留服务端今日统计。一个生成调用按 SDK 的一次 onUsage 回调记录，JSON 修复会另计，内部网络重试不单列。未上报的用量不参与估算。文本按服务商、协议和模型保存人民币单价，未单独定价时沿用旧版协议单价。自定义代理的同协议同名模型合并统计。接入配音或识别时，将 observeUsage(dataDir) 传给语音请求的 onUsage。语音单列输入字符数或字节数，不计入文本估价。账本只支持单服务进程写入，不包含在业务备份内。
 
 含中文的名称会加入稳定摘要以隔离静态应用的存储键。重新生成旧项目时请先导出数据，核对应用归属后再导入。已有项目不会自动迁移。
+
+## 设置与用量唯一维护源（`mrcap-kit/settings-source`）
+
+`templates/web-fullstack` 中的以下三份文件作为跨项目唯一维护源，通过零依赖 ESM 子路径 `mrcap-kit/settings-source` 对外提供只读渲染与漂移检查（支持 `npm pack` 离线独立消费与 TypeScript 类型解析）：
+
+- `src/components/SettingsModal.tsx`
+- `src/components/UsagePanel.tsx`
+- `server/usage-ledger.ts`
+
+```js
+import {
+  SETTINGS_SOURCE_FILES,
+  renderSettingsSource,
+  checkSettingsSource,
+} from 'mrcap-kit/settings-source'
+
+const rendered = renderSettingsSource({ appName: 'my-app' })
+const report = checkSettingsSource({ targetDir: '/path/to/app', appName: 'my-app' })
+```
+
+安全与边界约束：
+
+- 仅允许固定三文件列表，不接受自定义路径；严格校验 `appName`（仅 `[a-z0-9._-]`、以字母或数字起止、不含 `..`、长度 1–100）。
+- `checkSettingsSource` 严格只读，不写入或自动覆盖目标文件；兼容 CRLF / LF 换行差异，可发现缺失、内容篡改、目录顶替与软链逃逸，返回仅含状态、原因与 SHA-256 摘要，不输出任何源码或目标文件内容。

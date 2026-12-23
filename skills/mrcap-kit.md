@@ -26,3 +26,10 @@ npm install
 npm run test   # 验证 mrcap-ui/gate + mrcap-llm/gate + 存储不变量
 npm run build  # 验证 tsc + Vite 生产构建
 ```
+
+## 4. 设置与用量唯一维护源（`mrcap-kit/settings-source`）
+
+消费仓（如 `mrcap-ops` 及全栈应用）不应各自手改分叉 `src/components/SettingsModal.tsx`、`src/components/UsagePanel.tsx` 与 `server/usage-ledger.ts`。按固定版本通过 `mrcap-kit/settings-source` 调用：
+
+- `renderSettingsSource({ appName })`：复用脚手架占位符渲染逻辑返回受管 3 份源文件；
+- `checkSettingsSource({ targetDir, appName })`：只读核对目标目录是否存在缺失或漂移（CRLF 兼容，不写入目标文件，不输出文件内容）。
