@@ -32,4 +32,5 @@ npm run build  # 验证 tsc + Vite 生产构建
 消费仓（如 `mrcap-ops` 及全栈应用）不应各自手改分叉 `src/components/SettingsModal.tsx`、`src/components/UsagePanel.tsx` 与 `server/usage-ledger.ts`。按固定版本通过 `mrcap-kit/settings-source` 调用：
 
 - `renderSettingsSource({ appName })`：复用脚手架占位符渲染逻辑返回受管 3 份源文件；
-- `checkSettingsSource({ targetDir, appName })`：只读核对目标目录是否存在缺失或漂移（CRLF 兼容，不写入目标文件，不输出文件内容）。
+- `checkSettingsSource({ targetDir, appName })`：只读核对目标目录是否存在缺失或漂移（CRLF 兼容，不写入目标文件，不输出文件内容）；
+- 多端（如 Electron / 本地 IPC）复用 `UsagePanel` 时，无需分叉源码：传入稳定的 `loadRecords(signal: AbortSignal): Promise<UsageRecord[]>`（如模块级函数或 `useCallback`）即可替换默认 `/api/usage/records` 请求；失败时不会回退发网。

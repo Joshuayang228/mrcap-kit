@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { expect, it } from 'vitest'
 import { appendUsage, readUsage, summarizeUsage } from '../server/usage-ledger'
-import { estimate } from '../src/components/UsagePanel'
+import { estimate, UsagePanel, type UsagePanelProps, type UsageRecordsLoader } from '../src/components/UsagePanel'
 
 it('并发写入、隔离目录、缺失用量与损坏保护', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ledger-'))
@@ -23,6 +23,10 @@ it('并发写入、隔离目录、缺失用量与损坏保护', async () => {
     expect((await readUsage(dir)).at(-1)).toMatchObject({ vendor: 'DeepSeek', media: { kind: 'tts', characters: 8 } })
     expect(await readFile(file, 'utf8')).not.toContain('private-content')
     const rows = await readUsage(dir)
+    const localLoader: UsageRecordsLoader = async (signal) => (signal.aborted ? [] : rows)
+    const panelProps: UsagePanelProps = { loadRecords: localLoader }
+    expect(typeof UsagePanel).toBe('function')
+    expect(await panelProps.loadRecords?.(new AbortController().signal)).toEqual(rows)
     expect(estimate(rows[0], ['1','2','0.5',''])).toBeCloseTo(0.000012, 9)
     expect(estimate(rows[0], ['1','2','',''])).toBeNull()
     expect(estimate(rows[12], ['1','2','3','4'])).toBeNull()

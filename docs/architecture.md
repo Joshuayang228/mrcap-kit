@@ -16,6 +16,7 @@ mrcap-kit/
     ├── interactions.mjs        # 生产包设置、导入和浏览器存储回归
     ├── scaffold.test.mjs       # CLI 与边界保护单元测试
     ├── settings-source.test.mjs # 唯一维护源一致、漂移/缺失、安全校验与 npm pack 离线消费测试
+    ├── usage-panel.test.mjs    # UsagePanel 默认 Web 读取与本地 loadRecords 注入/失败/竞态/卸载测试
     └── verify-templates.mjs    # 端到端实生两套模板并验证 tsc / vitest(含双 AST 门禁) / vite build
 ```
 

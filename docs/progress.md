@@ -35,3 +35,7 @@
 
 - **【完成】** 复用 `src/scaffold.mjs` 的 `renderPlaceholders` 新增公开 ESM 子路径 `mrcap-kit/settings-source`（`src/settings-source.mjs` + `src/settings-source.d.ts`），以 `templates/web-fullstack` 现有 `src/components/SettingsModal.tsx`、`src/components/UsagePanel.tsx`、`server/usage-ledger.ts` 为固定允许列表唯一维护源，提供 `renderSettingsSource` 与只读 `checkSettingsSource`。
 - **【决策】** 严格保持只读与零运行依赖：不写入目标文件、不接受任意路径、强制 `appName` 安全校验、按字节归一 CRLF/LF、防软链/目录顶替篡改、结果仅返回状态与 SHA-256 不输出文件内容。
+
+### v0.3.1 · 用量面板支持本地读取
+
+- **【完成】** `templates/web-fullstack/src/components/UsagePanel.tsx` 新增可选且稳定的 `loadRecords(signal: AbortSignal): Promise<UsageRecord[]>` 注入点（默认仍走 `/api/usage/records`，失败不回退发网，覆盖刷新/卸载/过期响应保护），并补齐离线 DOM 回归 `tests/usage-panel.test.mjs`。
